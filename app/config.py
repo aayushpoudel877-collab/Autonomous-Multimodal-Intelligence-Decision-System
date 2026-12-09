@@ -7,7 +7,8 @@ class Settings(BaseModel):
     log_level:str=os.getenv("LOG_LEVEL","INFO")
     llm_provider:str=os.getenv("LLM_PROVIDER","local")
     llm_api_key:str=os.getenv("LLM_API_KEY","")
-    llm_model:str=os.getenv("LLM_MODEL","")
+    llm_model:str=os.getenv("LLM_MODEL","openai")
+    llm_base_url:str=os.getenv("LLM_BASE_URL","https://text.pollinations.ai/openai")
     embedding_provider:str=os.getenv("AEGISMIND_EMBEDDING_PROVIDER","hash").lower()
     embedding_model:str=os.getenv("AEGISMIND_EMBEDDING_MODEL","sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
     embedding_strict:bool=os.getenv("AEGISMIND_EMBEDDING_STRICT","false").lower()=="true"

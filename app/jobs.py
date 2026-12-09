@@ -61,6 +61,7 @@ class JobManager:
         for job in store.db.list_jobs(200):
             if job["status"] == "running":
                 store.db.update_job(job["id"],status="queued",error="Recovered after worker interruption")
+                job["status"]="queued"
             if job["status"] in {"queued","retrying"}:
                 if settings.queue_backend=="redis": self.queue.enqueue(job["id"])
                 else: self.executor.submit(self._run,job["id"])

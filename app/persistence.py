@@ -3,6 +3,13 @@ from pathlib import Path
 from threading import Lock
 from .schemas import Source
 
+def _job(row):
+    if not row:return None
+    job=dict(row)
+    for key in ("payload","result"):
+        if isinstance(job.get(key),str):job[key]=json.loads(job[key])
+    return job
+
 class SQLiteStore:
     def __init__(self,path:str):
         self.path=path; Path(path).parent.mkdir(parents=True,exist_ok=True); self.lock=Lock(); self._init_db()
@@ -41,10 +48,10 @@ class SQLiteStore:
         with self.lock,self._connect() as con:
             if idempotency_key:
                 row=con.execute("SELECT * FROM jobs WHERE idempotency_key=?",(idempotency_key,)).fetchone()
-                if row:return dict(row)
+                if row:return _job(row)
             con.execute("INSERT INTO jobs(id,type,status,payload,max_attempts,idempotency_key) VALUES(?,?,?,?,?,?)",(job_id,job_type,"queued",json.dumps(payload),max_attempts,idempotency_key))
             row=con.execute("SELECT * FROM jobs WHERE id=?",(job_id,)).fetchone(); con.commit()
-        return dict(row)
+        return _job(row)
     def claim_job(self,job_id):
         with self.lock,self._connect() as con:
             row=con.execute("SELECT * FROM jobs WHERE id=? AND status IN ('queued','retrying')",(job_id,)).fetchone()
@@ -69,7 +76,7 @@ class SQLiteStore:
         return self.get_job(job_id)
     def get_job(self,job_id):
         with self._connect() as con: row=con.execute("SELECT * FROM jobs WHERE id=?",(job_id,)).fetchone()
-        return dict(row) if row else None
+        return _job(row)
     def list_jobs(self,limit=50):
         with self._connect() as con: rows=con.execute("SELECT * FROM jobs ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
-        return [dict(r) for r in rows]
+        return [_job(r) for r in rows]

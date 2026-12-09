@@ -1,4 +1,6 @@
 import os,tempfile
+from PIL import UnidentifiedImageError
+from pypdf.errors import PdfReadError
 from fastapi import FastAPI,File,UploadFile,HTTPException,Header
 from fastapi.responses import FileResponse,JSONResponse
 from fastapi import Request
@@ -15,6 +17,7 @@ from .graph import knowledge_graph
 from .decision import make_decision
 from .agent import run_agent
 from .provenance import evidence_record
+from .llm import grounded_answer
 from .evaluation import RetrievalQuery,evaluate
 from .evidence_fusion import fuse_evidence
 from .embeddings import embedding_model
@@ -31,9 +34,14 @@ async def api_security(request:Request,call_next):
             return JSONResponse(status_code=exc.status_code,content={"detail":exc.detail})
     return await call_next(request)
 
+@app.exception_handler(ValueError)
+async def bad_input(request:Request,exc:ValueError):
+    return JSONResponse(status_code=422,content={"detail":str(exc)})
+
 @app.on_event("startup")
 def startup():
     retriever.rebuild(store.all())
+    for source in store.all(): knowledge_graph.add_text(source.id,source.content)
     if settings.queue_backend=="local": job_manager.recover()
 
 @app.get("/",include_in_schema=False)
@@ -58,6 +66,7 @@ async def document(file:UploadFile=File(...),ocr_language:str="eng"):
     with tempfile.NamedTemporaryFile(delete=False,suffix=suffix) as f:
         f.write(data); path=f.name
     try:return ingest_document(path,file.filename or "document.pdf",ocr_language)
+    except PdfReadError as exc: raise HTTPException(422,f"Could not read this PDF: {exc}")
     finally:
         try:os.unlink(path)
         except OSError:pass
@@ -68,6 +77,7 @@ async def image(file:UploadFile=File(...),ocr_language:str="eng"):
     with tempfile.NamedTemporaryFile(delete=False,suffix=suffix) as f:
         f.write(data);path=f.name
     try:return ingest_image(path,file.filename or "image",ocr_language)
+    except UnidentifiedImageError: raise HTTPException(422,"This file is not a readable image.")
     finally:
         try:os.unlink(path)
         except OSError:pass
@@ -107,7 +117,10 @@ def retrieve(req:RetrieveRequest):
 def ask(req:AskRequest):
     rs=retriever.search(req.question,req.top_k)
     fused=fuse_evidence(rs,req.top_k)
-    return {"answer":" ".join(x["source"].content[:700] for x in fused) if fused else "No grounded knowledge found. Ingest trusted material first.","sources":[evidence_record(x["source"],x["score"]) for x in fused],"evidence_fusion":fused}
+    generated=grounded_answer(req.question,[x["source"] for x in fused])
+    if generated:answer,model=generated
+    else:answer,model=(" ".join(x["source"].content[:700] for x in fused) if fused else "No grounded knowledge found. Ingest trusted material first."),"extractive"
+    return {"answer":answer,"model":model,"sources":[evidence_record(x["source"],x["score"]) for x in fused],"evidence_fusion":fused}
 
 @app.post("/api/evaluate/retrieval")
 def evaluate_retrieval(req:RetrievalEvaluationRequest):

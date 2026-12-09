@@ -53,7 +53,7 @@
 - [x] atomic job claiming to prevent duplicate execution
 - [x] persisted retry/dead-letter flow
 - [x] S3-compatible object-storage adapter
-- [x] MinIO development deployment
+- [x] S3-compatible (SeaweedFS) development deployment
 - [x] optional API-key authentication for write APIs
 - [x] distributed Docker Compose stack
 - [x] worker-safe startup recovery

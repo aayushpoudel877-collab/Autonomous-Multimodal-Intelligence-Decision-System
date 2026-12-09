@@ -22,7 +22,7 @@ A modular AI/ML platform combining multimodal ingestion, grounded retrieval, pre
 - Dead-letter queue for exhausted Redis jobs
 - Local filesystem and S3-compatible object storage
 - Optional API-key protection for write APIs
-- Docker Compose stack with PostgreSQL, Redis, MinIO, API, and workers
+- Docker Compose stack with PostgreSQL, Redis, SeaweedFS (S3), API, and workers
 - Retrieval evaluation with Recall@K, MRR, and nDCG
 - Deterministic cross-modal evidence fusion
 - Temperature-scaling confidence calibration primitive
@@ -58,7 +58,7 @@ The distributed profile starts:
 - PostgreSQL + pgvector
 - Redis
 - dedicated AegisMind worker
-- MinIO S3-compatible object storage
+- SeaweedFS S3-compatible object storage
 
 The API and worker share PostgreSQL, Redis, and object storage so jobs can move between processes without depending on local container state.
 

@@ -13,7 +13,8 @@ def test_health():
     data=c.get("/health").json()
     assert data["status"]=="ok"
     assert data["storage_backend"] in {"sqlite","postgres"}
-    assert data["retrieval_ready"] in (True,False)\n    assert data["embedding_model"]
+    assert data["retrieval_ready"] in (True,False)
+    assert data["embedding_model"]
 
 def test_pipeline():
     response=c.post("/api/ingest/text",json={"title":"Policy","text":"AegisMind supports trustworthy decisions.","metadata":{}})
@@ -67,3 +68,20 @@ def test_metrics():
 
 def test_audit():
     assert isinstance(c.get("/api/audit?limit=10").json()["events"],list)
+
+def test_too_few_values_is_a_client_error():
+    response=c.post("/api/forecast",json={"values":[1,2],"horizon":2})
+    assert response.status_code==422 and "At least 3" in response.json()["detail"]
+
+def test_unreadable_uploads_are_client_errors():
+    assert c.post("/api/ingest/image",files={"file":("x.png",b"not an image","image/png")}).status_code==422
+    assert c.post("/api/ingest/document",files={"file":("x.pdf",b"not a pdf","application/pdf")}).status_code==422
+
+def test_background_text_job_completes():
+    job=c.post("/api/jobs/text",json={"job_type":"text","title":"Queued","text":"Background ingestion works."}).json()
+    for _ in range(50):
+        state=c.get(f"/api/jobs/{job['id']}").json()
+        if state["status"] in {"completed","failed"}:break
+        time.sleep(0.1)
+    assert state["status"]=="completed",state.get("error")
+    assert state["result"]["title"]=="Queued"

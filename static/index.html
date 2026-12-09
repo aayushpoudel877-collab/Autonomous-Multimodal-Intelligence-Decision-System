@@ -1,1 +1,132 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>AegisMind</title><style>body{margin:0;background:#08111f;color:#eaf2ff;font:16px system-ui}main{max-width:1100px;margin:auto;padding:48px}.hero,.card{border:1px solid #263852;border-radius:22px;background:#0d1929;padding:28px}.hero{background:linear-gradient(135deg,#132744,#0a1424)}h1{font-size:52px;margin:0 0 8px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:20px}.card h2{margin-top:0}.api{font-family:monospace;color:#8fc5ff}</style></head><body><main><section class="hero"><small>MULTIMODAL AI / ML</small><h1>AegisMind</h1><p>Autonomous intelligence for evidence, prediction, anomaly detection, knowledge graphs and human-reviewed decisions.</p></section><section class="grid"><div class="card"><h2>🧠 RAG</h2><p>Ground answers in ingested evidence.</p><div class="api">POST /api/ask</div></div><div class="card"><h2>📊 Forecast</h2><p>Transparent predictive baseline.</p><div class="api">POST /api/forecast</div></div><div class="card"><h2>🚨 Anomaly</h2><p>Isolation Forest detection.</p><div class="api">POST /api/anomaly</div></div><div class="card"><h2>🕸️ Graph</h2><p>Inspectable entity relationships.</p><div class="api">GET /api/knowledge/graph</div></div><div class="card"><h2>🤖 Agent</h2><p>Plan, assess, then require human review.</p><div class="api">POST /api/agent/run</div></div><div class="card"><h2>🔐 Trust</h2><p>Evidence, confidence and risk fields accompany decisions.</p></div></section></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AegisMind</title>
+<style>
+body{margin:0;background:#08111f;color:#eaf2ff;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:32px 20px 60px}
+.hero,.card{border:1px solid #263852;border-radius:18px;background:#0d1929;padding:22px}
+.hero{background:linear-gradient(135deg,#132744,#0a1424);display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:end}
+h1{font-size:40px;margin:0}h2{margin:0 0 12px;font-size:19px}small{color:#8fa6c4;letter-spacing:.08em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-top:16px}
+.wide{grid-column:1/-1}
+label{display:block;font-size:13px;color:#a9bdd8;margin:8px 0 4px}
+input,textarea{width:100%;box-sizing:border-box;background:#07101c;color:#eaf2ff;border:1px solid #263852;border-radius:10px;padding:8px 10px;font:inherit}
+textarea{min-height:70px;resize:vertical}
+button{margin-top:10px;background:#2f6fd6;color:#fff;border:0;border-radius:10px;padding:8px 14px;font:inherit;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}button.ghost{background:transparent;border:1px solid #263852}
+.out{margin-top:12px;white-space:pre-wrap;word-break:break-word;background:#07101c;border-radius:10px;padding:10px;font:13px/1.45 ui-monospace,monospace;max-height:320px;overflow:auto}
+.out:empty{display:none}.err{color:#ff9b9b}
+.answer{font:15px/1.6 system-ui,sans-serif}.src{color:#8fc5ff;font-size:13px;margin-top:8px}
+.status{font-size:13px;color:#a9bdd8}.row{display:flex;gap:10px}.row>*{flex:1}
+</style>
+</head>
+<body><main>
+<section class="hero">
+  <div><small>MULTIMODAL AI / ML</small><h1>AegisMind</h1>
+  <p style="margin:6px 0 0">Ingest evidence, ask grounded questions, forecast, detect anomalies and draft human-reviewed decisions.</p></div>
+  <div style="min-width:260px"><div class="status" id="health">Checking API…</div>
+  <label for="key">API key (only if the server requires one)</label><input id="key" type="password" autocomplete="off"></div>
+</section>
+
+<section class="grid">
+  <form class="card" id="f-text"><h2>Add text evidence</h2>
+    <label for="t-title">Title</label><input id="t-title" required>
+    <label for="t-text">Text</label><textarea id="t-text" required></textarea>
+    <button>Ingest</button><div class="out"></div></form>
+
+  <form class="card" id="f-file"><h2>Add a PDF or image</h2>
+    <label for="file">File (PDF, PNG, JPG)</label><input id="file" type="file" accept=".pdf,image/*" required>
+    <label for="lang">OCR language</label><input id="lang" value="eng">
+    <button>Upload</button><div class="out"></div></form>
+
+  <form class="card wide" id="f-ask"><h2>Ask a grounded question</h2>
+    <label for="q">Question</label><input id="q" required>
+    <button>Ask</button><div class="out"></div></form>
+
+  <form class="card" id="f-forecast"><h2>Forecast</h2>
+    <label for="fv">Values (comma separated, at least 3)</label><input id="fv" value="10, 12, 13, 15, 18" required>
+    <label for="fh">Horizon</label><input id="fh" type="number" min="1" max="100" value="3">
+    <button>Forecast</button><div class="out"></div></form>
+
+  <form class="card" id="f-anomaly"><h2>Anomaly detection</h2>
+    <label for="av">Values (comma separated, at least 5)</label><input id="av" value="10, 11, 10, 12, 95, 11, 10" required>
+    <label for="ac">Contamination (0–0.5)</label><input id="ac" type="number" step="0.01" min="0.01" max="0.49" value="0.15">
+    <button>Detect</button><div class="out"></div></form>
+
+  <form class="card wide" id="f-decision"><h2>Decision with human review</h2>
+    <label for="dq">Goal or question</label><input id="dq" required>
+    <div class="row"><div><label for="ds">Signals (name=number, one per line)</label><textarea id="ds" placeholder="revenue_trend=0.4&#10;churn_change=-0.2"></textarea></div>
+    <div><label for="de">Evidence (one per line)</label><textarea id="de"></textarea></div></div>
+    <button>Run agent</button><div class="out"></div></form>
+
+  <div class="card"><h2>Jobs</h2><button class="ghost" id="b-jobs">Refresh</button><div class="out" id="o-jobs"></div></div>
+  <div class="card"><h2>Audit log</h2><button class="ghost" id="b-audit">Refresh</button><div class="out" id="o-audit"></div></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+$("key").value=sessionStorage.getItem("aegis.key")||"";
+$("key").onchange=e=>sessionStorage.setItem("aegis.key",e.target.value);
+const nums=s=>s.split(",").map(x=>x.trim()).filter(Boolean).map(Number);
+
+async function call(path,opts={}){
+  const headers={...(opts.headers||{})};
+  if($("key").value)headers["X-API-Key"]=$("key").value;
+  const r=await fetch(path,{...opts,headers});
+  const body=await r.json().catch(()=>({detail:r.statusText}));
+  if(!r.ok){const d=body.detail;throw new Error(Array.isArray(d)?d.map(x=>`${x.loc.slice(-1)}: ${x.msg}`).join("\n"):d||`HTTP ${r.status}`)}
+  return body;
+}
+const json=(path,data)=>call(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+
+function form(id,run,render=b=>JSON.stringify(b,null,2)){
+  const f=$(id),out=f.querySelector(".out"),btn=f.querySelector("button");
+  f.onsubmit=async e=>{
+    e.preventDefault();btn.disabled=true;out.className="out";out.textContent="Working…";
+    try{const r=render(await run());if(typeof r==="string")out.textContent=r;else{out.textContent="";out.append(r)}}
+    catch(err){out.className="out err";out.textContent=err.message}
+    finally{btn.disabled=false;health()}
+  };
+}
+
+form("f-text",()=>json("/api/ingest/text",{title:$("t-title").value,text:$("t-text").value,metadata:{}}),
+  b=>`Added "${b.title}" (id ${b.id}).`);
+form("f-file",()=>{
+  const file=$("file").files[0],fd=new FormData();fd.append("file",file);
+  const kind=file.name.toLowerCase().endsWith(".pdf")?"document":"image";
+  return call(`/api/ingest/${kind}?ocr_language=${encodeURIComponent($("lang").value||"eng")}`,{method:"POST",body:fd});
+});
+form("f-ask",()=>json("/api/ask",{question:$("q").value,top_k:5}),b=>{
+  const box=document.createElement("div");box.className="answer";box.textContent=b.answer;
+  const meta=document.createElement("div");meta.className="src";
+  meta.textContent=`Answered by: ${b.model==="extractive"?"retrieved passages (no AI model configured)":b.model}\n`+
+    b.sources.map((s,i)=>`[${i+1}] ${s.title}${s.page?` p.${s.page}`:""} · score ${s.score}`).join("\n");
+  box.append(meta);return box;
+});
+form("f-forecast",()=>json("/api/forecast",{values:nums($("fv").value),horizon:+$("fh").value}),
+  b=>`Next values: ${b.forecast.join(", ")}\nTrend: ${b.slope>=0?"+":""}${b.slope.toFixed(3)} per step`);
+form("f-anomaly",()=>json("/api/anomaly",{values:nums($("av").value),contamination:+$("ac").value}),b=>{
+  const v=nums($("av").value);
+  return b.anomaly_indices.length?`Anomalies at position(s): ${b.anomaly_indices.map(i=>`${i+1} (value ${v[i]})`).join(", ")}`:"No anomalies found.";
+});
+form("f-decision",()=>{
+  const signals={};
+  for(const line of $("ds").value.split("\n")){const[k,v]=line.split("=");if(k?.trim())signals[k.trim()]=isNaN(+v)?v?.trim():+v}
+  return json("/api/agent/run",{goal:$("dq").value,context:{signals,evidence:$("de").value.split("\n").map(s=>s.trim()).filter(Boolean)}});
+},b=>{const d=b.decision;return `Recommendation: ${d.recommendation}\nConfidence: ${Math.round(d.confidence*100)}%\n\nRisks:\n- ${d.risks.join("\n- ")}\n\nReasoning:\n- ${d.reasoning.join("\n- ")}\n\nHuman review required before acting.`});
+
+async function list(btn,out,path,fmt){
+  $(btn).onclick=async()=>{try{$(out).className="out";$(out).textContent=fmt(await call(path))||"Nothing yet."}catch(e){$(out).className="out err";$(out).textContent=e.message}};
+}
+list("b-jobs","o-jobs","/api/jobs?limit=20",b=>b.jobs.map(j=>`${j.status.padEnd(10)} ${j.type.padEnd(9)} ${j.id}`).join("\n"));
+list("b-audit","o-audit","/api/audit?limit=30",b=>b.events.map(e=>`${e.created_at} ${e.action} ${e.details}`).join("\n"));
+
+async function health(){
+  try{const h=await call("/health");$("health").textContent=`API ok · ${h.sources} source(s) · ${h.storage_backend} · embeddings: ${h.embedding_model}`}
+  catch{$("health").textContent="API not reachable"}
+}
+health();
+</script>
+</body></html>
